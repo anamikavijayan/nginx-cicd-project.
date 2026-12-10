@@ -1,5 +1,5 @@
 
-name: Nginx Docker CI
+name: Nginx Docker CI/CD
 
 on:
   push:
@@ -7,6 +7,7 @@ on:
       - main
 
 jobs:
+  # CI: Build and Push Docker Image
   build:
     runs-on: ubuntu-latest
 
@@ -26,4 +27,31 @@ jobs:
           context: .
           push: true
           tags: anamikavijayan/nginx-app:latest
+
+  # CD: Automatically Update Docker Container
+  deploy:
+    needs: build
+    runs-on: self-hosted
+
+    steps:
+      - name: Pull Updated Docker Image
+        run: |
+          docker pull anamikavijayan/nginx-app:latest
+
+      - name: Stop and Remove Old Container
+        run: |
+          docker rm -f nginx-container || true
+
+      - name: Start Updated Container
+        run: |
+          docker run -d \
+            --name nginx-container \
+            --restart unless-stopped \
+            -p 8080:80 \
+            anamikavijayan/nginx-app:latest
+
+      - name: Verify Deployment
+        run: |
+          sleep 5
+          curl -f http://localhost:8080
 
